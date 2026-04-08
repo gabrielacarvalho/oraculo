@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oráculo do Futuro</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0d0b1a;
+      color: #e8e4ff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      color: #c9b8f5;
+      text-align: center;
+    }
+    .subtitle {
+      font-size: 1rem;
+      color: #8878c4;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    .crystal-ball {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #c9b8f5, #7f77dd 50%, #26215c);
+      margin: 0 auto 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+      box-shadow: 0 0 40px #534AB755;
+      transition: transform 0.3s;
+    }
+    .crystal-ball.shake { animation: shake 0.5s ease-in-out infinite; }
+    .crystal-ball.pulse { animation: pulse 0.6s ease-in-out 3; }
+    @keyframes shake {
+      0%,100%{transform:rotate(0deg)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}
+    }
+    @keyframes pulse {
+      0%,100%{transform:scale(1)}50%{transform:scale(1.08)}
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 480px;
+      margin-bottom: 1.5rem;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 15px;
+      border-radius: 10px;
+      border: 1px solid #534AB7;
+      background: #1a1530;
+      color: #e8e4ff;
+      outline: none;
+    }
+    .input-row input::placeholder { color: #5a4e8a; }
+    .input-row input:focus { border-color: #7f77dd; }
+    .input-row button {
+      padding: 0 1.5rem;
+      font-size: 15px;
+      font-weight: 500;
+      background: #7f77dd;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .input-row button:hover { background: #534AB7; }
+    .input-row button:active { transform: scale(0.97); }
+    .input-row button:disabled { background: #2a2245; color: #5a4e8a; cursor: default; }
+    #status {
+      font-size: 15px;
+      color: #8878c4;
+      min-height: 24px;
+      margin-bottom: 0.75rem;
+      text-align: center;
+      letter-spacing: 0.03em;
+    }
+    #answer {
+      font-size: 2.5rem;
+      font-weight: 700;
+      min-height: 56px;
+      letter-spacing: 0.08em;
+      text-align: center;
+      transition: opacity 0.4s;
+      opacity: 0;
+    }
+    #answer.visible { opacity: 1; }
+    .history {
+      width: 100%;
+      max-width: 480px;
+      margin-top: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .history-label {
+      font-size: 12px;
+      color: #5a4e8a;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+    }
+    .history-item {
+      background: #1a1530;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      border: 1px solid #2e2655;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)} }
+    .history-item .q { color: #a898e0; flex: 1; text-align: left; }
+    .history-item .a { font-weight: 700; color: #a898e0; margin-left: 12px; }
+    .history-item .a.sim { color: #5DCAA5; }
+    .history-item .a.nao { color: #F0997B; }
+  </style>
+</head>
+<body>
+  <div class="crystal-ball" id="ball">🔮</div>
+  <h1>Oráculo do Futuro</h1>
+  <p class="subtitle">Faça sua pergunta e os astros revelarão a verdade</p>
+
+  <div class="input-row">
+    <input type="text" id="pergunta" placeholder="Sua pergunta..." />
+    <button id="btn" onclick="perguntar()">Perguntar</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="answer"></div>
+
+  <div class="history" id="history-wrap" style="display:none">
+    <div class="history-label">Histórico</div>
+    <div id="history"></div>
+  </div>
+
+  <script>
+    const respostas = [
+      { texto: "SIM", tipo: "sim" },
+      { texto: "NÃO", tipo: "nao" },
+      { texto: "COM CERTEZA", tipo: "sim" },
+      { texto: "JAMAIS", tipo: "nao" },
+      { texto: "OS ASTROS DIZEM SIM", tipo: "sim" },
+      { texto: "OS ASTROS DIZEM NÃO", tipo: "nao" },
+      { texto: "DEFINITIVAMENTE NÃO", tipo: "nao" },
+      { texto: "COM TODA CERTEZA", tipo: "sim" },
+      { texto: "TALVEZ...", tipo: "neutro" },
+    ];
+
+    const msgs = [
+      ["Consultando os astros", "Os planetas se alinham", "A resposta se revela"],
+      ["Invocando as energias", "O oráculo desperta", "A verdade emerge"],
+      ["Penetrando o véu do tempo", "Visões surgem", "O futuro fala"],
+    ];
+
+    const cores = { sim: "#5DCAA5", nao: "#F0997B", neutro: "#c9b8f5" };
+    let busy = false;
+
+    document.getElementById('pergunta').addEventListener('keydown', e => {
+      if (e.key === 'Enter') perguntar();
+    });
+
+    async function perguntar() {
+      if (busy) return;
+      const input = document.getElementById('pergunta');
+      const q = input.value.trim();
+      if (!q) return;
+
+      busy = true;
+      document.getElementById('btn').disabled = true;
+      const answerEl = document.getElementById('answer');
+      answerEl.classList.remove('visible');
+      answerEl.textContent = '';
+
+      const ball = document.getElementById('ball');
+      const status = document.getElementById('status');
+      const seq = msgs[Math.floor(Math.random() * msgs.length)];
+
+      ball.classList.add('shake');
+
+      for (let i = 0; i < seq.length; i++) {
+        let dots = '';
+        for (let d = 0; d < 3; d++) {
+          await sleep(500);
+          dots += '.';
+          status.textContent = seq[i] + dots;
+        }
+      }
+
+      ball.classList.remove('shake');
+      ball.classList.add('pulse');
+      await sleep(400);
+      ball.classList.remove('pulse');
+
+      const resp = respostas[Math.floor(Math.random() * respostas.length)];
+      status.textContent = '';
+      answerEl.textContent = resp.texto;
+      answerEl.style.color = cores[resp.tipo];
+      answerEl.classList.add('visible');
+
+      addHistory(q, resp);
+      input.value = '';
+      busy = false;
+      document.getElementById('btn').disabled = false;
+      input.focus();
+    }
+
+    function addHistory(q, resp) {
+      const wrap = document.getElementById('history-wrap');
+      wrap.style.display = 'block';
+      const hist = document.getElementById('history');
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      item.innerHTML = `<span class="q">${esc(q)}</span><span class="a ${resp.tipo}">${resp.texto}</span>`;
+      hist.prepend(item);
+      if (hist.children.length > 5) hist.lastChild.remove();
+    }
+
+    function esc(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+  </script>
+</body>
+</html>
